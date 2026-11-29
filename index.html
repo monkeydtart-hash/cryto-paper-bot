@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>บอทเทรดกระดาษ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one narrow column, built for a phone held in one hand */
+  :root {
+    --bg: #f3f5f4; --panel: #ffffff; --fg: #15201c; --muted: #61706a; --line: #dfe5e2;
+    --accent: #0f8a6a; --accent-soft: rgba(15,138,106,.12);
+    --up: #0f8a6a; --down: #c4402f; --warn: #b7791f;
+    --btc: #e08a1e; --eth: #5b6ee1;
+    --sans: "IBM Plex Sans Thai", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #0d1412; --panel: #151f1c; --fg: #e6eeeb; --muted: #8b9c95; --line: #24322e;
+    --accent: #3fc79e; --accent-soft: rgba(63,199,158,.14);
+    --up: #3fc79e; --down: #f0715f; --warn: #e0a84a; --btc: #f2a43c; --eth: #8c9bff;
+    color-scheme: dark;
+  } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+    padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .top h1 { font-size: 15px; font-weight: 500; margin: 0; color: var(--muted); }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .pill.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+  .pill.bad { background: color-mix(in srgb, var(--down) 15%, transparent); color: var(--down); }
+  .hero { display: flex; flex-direction: column; gap: 2px; }
+  .hero .big { font-size: 38px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+  .hero .big small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .chg { font-size: 15px; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .seg { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font: 500 13px var(--sans); padding: 7px 4px; border-radius: 8px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chartbox { position: relative; margin-top: 10px; touch-action: pan-y; }
+  .chartbox svg { display: block; width: 100%; height: 220px; }
+  .chartbox text { fill: var(--muted); font: 11px var(--mono); }
+  .tip { position: absolute; top: 0; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; }
+  .tip b { display: block; font-weight: 500; }
+  .empty { height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; padding: 0 20px; }
+  .coins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .coin { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .coin .name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .coin .eq { font-size: 19px; }
+  .coin .meta { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  h2 { font-size: 14px; font-weight: 600; margin: 4px 0 0; }
+  .trades { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .trades li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .trades li:last-child { border-bottom: 0; }
+  .trades .sub { color: var(--muted); font-size: 12px; }
+  .trades .pnl { text-align: right; font-size: 14px; }
+  .foot { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .note { font-size: 13px; color: var(--muted); margin: 0; }
+  @media (max-width: 360px) { .coins { grid-template-columns: 1fr; } .hero .big { font-size: 32px; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <h1>บอทเทรดกระดาษ · BTC + ETH</h1>
+    <span class="pill" id="status">กำลังโหลด</span>
+  </div>
+
+  <section class="hero" aria-live="polite">
+    <div class="big num" id="total">—</div>
+    <div class="chg num" id="change">&nbsp;</div>
+  </section>
+
+  <section class="panel">
+    <div class="seg" role="group" aria-label="ช่วงเวลา" id="range">
+      <button type="button" data-r="1" aria-pressed="false">24 ชม.</button>
+      <button type="button" data-r="7" aria-pressed="false">7 วัน</button>
+      <button type="button" data-r="30" aria-pressed="false">30 วัน</button>
+      <button type="button" data-r="0" aria-pressed="true">ทั้งหมด</button>
+    </div>
+    <div class="chartbox" id="chart"><div class="empty">กำลังโหลดกราฟ</div></div>
+    <div class="seg" role="group" aria-label="แสดงยอด" id="series" style="margin-top:10px">
+      <button type="button" data-s="total" aria-pressed="true">รวม</button>
+      <button type="button" data-s="BTC" aria-pressed="false">BTC</button>
+      <button type="button" data-s="ETH" aria-pressed="false">ETH</button>
+    </div>
+  </section>
+
+  <section class="coins" id="coins"></section>
+
+  <section class="panel">
+    <h2>เทรดที่ปิดแล้ว</h2>
+    <ul class="trades" id="trades"><li class="sub">ยังไม่มีเทรดที่ปิด</li></ul>
+  </section>
+
+  <p class="foot" id="foot">&nbsp;</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const sign = (n, d = 2) => (n > 0 ? '+' : '') + fmt(n, d);
+const thTime = (s) => new Date(s.includes('T') || s.includes('+') ? s.replace(' ', 'T') : s + 'Z')
+  .toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const ago = (s) => { const m = Math.round((Date.now() - new Date(s)) / 60000); return m < 1 ? 'เมื่อสักครู่' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : `${Math.round(m / 1440)} วันที่แล้ว`; };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let DATA = null, range = 0, series = 'total';
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    DATA = await r.json();
+    render();
+  } catch (e) {
+    $('status').textContent = 'โหลดข้อมูลไม่ได้'; $('status').className = 'pill bad';
+    $('foot').textContent = 'ยังไม่มีข้อมูล หรือเน็ตมีปัญหา ลองรีเฟรชอีกครั้ง';
+  }
+}
+
+function render() {
+  const d = DATA, start = d.coins.reduce((a, c) => a + c.start, 0), total = d.coins.reduce((a, c) => a + c.equity, 0);
+  $('total').innerHTML = '';
+  $('total').append(fmt(total), Object.assign(document.createElement('small'), { textContent: 'USDT' }));
+  const ch = total - start, pct = ch / start * 100;
+  $('change').textContent = `${sign(ch)} (${sign(pct)}%) ตั้งแต่เริ่ม`;
+  $('change').className = 'chg num ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : '');
+
+  const st = $('status'), stale = d.last_run && Date.now() - new Date(d.last_run) > 2 * 3600e3;
+  const holding = d.coins.filter((c) => c.position).map((c) => c.coin);
+  if (d.halted) { st.textContent = d.halted === 'drawdown' ? 'หยุดอัตโนมัติ' : 'หยุดอยู่'; st.className = 'pill bad'; }
+  else if (stale) { st.textContent = 'บอทไม่ได้รัน'; st.className = 'pill warn'; }
+  else { st.textContent = holding.length ? 'ถือ ' + holding.join(' + ') : 'ถือเงินสด รอสัญญาณ'; st.className = 'pill'; }
+
+  // coin cards
+  $('coins').replaceChildren(...d.coins.map((c) => {
+    const el = document.createElement('div'); el.className = 'panel coin';
+    const name = document.createElement('div'); name.className = 'name';
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = css('--' + c.coin.toLowerCase());
+    name.append(dot, c.coin);
+    const eq = document.createElement('div'); eq.className = 'eq num'; eq.textContent = fmt(c.equity);
+    const p = (c.equity / c.start - 1) * 100;
+    const chg = document.createElement('div'); chg.className = 'num ' + (p > 0 ? 'up' : p < 0 ? 'down' : ''); chg.style.fontSize = '13px';
+    chg.textContent = sign(p) + '%';
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const lines = [`ราคา ${fmt(c.price)}`];
+    if (c.position) {
+      lines.push(`ถืออยู่ ${c.position.size_pct}% ของพอร์ต`, `เข้า ${fmt(c.position.entry)} (${sign(c.position.unreal_pct)}%)`, `จุดขายอัตโนมัติ ${fmt(c.position.stop)}`);
+    } else {
+      lines.push(c.pending === 'buy' ? 'จะซื้อที่แท่งถัดไป' : 'ถือเงินสด', 'เทรนด์: ' + (c.trend_up ? 'ขาขึ้น' : 'ขาลง'));
+    }
+    lines.forEach((l, i) => { if (i) meta.append(document.createElement('br')); meta.append(l); });
+    el.append(name, eq, chg, meta);
+    return el;
+  }));
+
+  // trades
+  const ul = $('trades');
+  if (d.trades.length) {
+    const why = { stop: 'จุดขายอัตโนมัติ', signal: 'EMA ตัดลง', manual: 'สั่งหยุดเอง', halt: 'ขาดทุนเกินเพดาน' };
+    ul.replaceChildren(...d.trades.map((t) => {
+      const li = document.createElement('li');
+      const a = document.createElement('div'); a.textContent = `${t.coin} · ${fmt(t.entry)} → ${fmt(t.exit)}`; a.className = 'num';
+      const b = document.createElement('div'); b.className = 'pnl num ' + (t.pnl_pct > 0 ? 'up' : 'down'); b.textContent = sign(t.pnl_pct) + '%';
+      const c = document.createElement('div'); c.className = 'sub'; c.textContent = `${thTime(t.exit_time)} · ${why[t.reason] || t.reason}`;
+      const e = document.createElement('div'); e.className = 'sub'; e.style.textAlign = 'right'; e.textContent = `ขนาด ${t.size_pct}%`;
+      li.append(a, b, c, e); return li;
+    }));
+  }
+  const wins = d.trades.filter((t) => t.pnl_pct > 0).length;
+  $('foot').innerHTML = '';
+  $('foot').append(`${d.strategy}`, document.createElement('br'),
+    `ปิดแล้ว ${d.trades.length} ไม้ ชนะ ${wins} · บอทรันล่าสุด ${d.last_run ? ago(d.last_run) : '—'} · หน้าเว็บอัปเดต ${ago(d.updated)}`,
+    document.createElement('br'), 'เงินสมมติ ไม่ใช่เงินจริง');
+  drawChart();
+}
+
+function drawChart() {
+  const box = $('chart');
+  const color = series === 'total' ? css('--accent') : css('--' + series.toLowerCase());
+  let pts = (DATA.series || []).map((p) => ({ t: new Date(p.t), v: p[series] })).filter((p) => p.v != null);
+  if (range) { const from = Date.now() - range * 86400e3; pts = pts.filter((p) => p.t >= from); }
+  const base = series === 'total' ? DATA.coins.reduce((a, c) => a + c.start, 0) : (DATA.coins.find((c) => c.coin === series) || {}).start;
+  if (pts.length < 2) {
+    box.innerHTML = '<div class="empty">กำลังเก็บข้อมูล กราฟจะขึ้นเมื่อบอทรันครบ 2 ชั่วโมง</div>';
+    return;
+  }
+  const W = Math.max(280, box.clientWidth), H = 220, m = { t: 12, r: 6, b: 22, l: 6 };
+  const vs = pts.map((p) => p.v).concat(base);
+  let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * 0.12 || hi * 0.002; lo -= pad; hi += pad;
+  const t0 = +pts[0].t, t1 = +pts[pts.length - 1].t;
+  const X = (t) => m.l + (t - t0) / (t1 - t0 || 1) * (W - m.l - m.r);
+  const Y = (v) => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(+p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+  const area = `${line}L${X(t1).toFixed(1)},${H - m.b}L${X(t0).toFixed(1)},${H - m.b}Z`;
+  const spanDays = (t1 - t0) / 86400e3;
+  const tickFmt = (t) => new Date(t).toLocaleString('th-TH', spanDays < 2 ? { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' } : { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short' });
+  const nT = W < 400 ? 3 : 4, ticks = Array.from({ length: nT }, (_, i) => t0 + (t1 - t0) * i / (nT - 1));
+  const last = pts[pts.length - 1];
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟยอดเงิน ${series === 'total' ? 'รวม' : series}">
+    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${m.l}" x2="${W - m.r}" y1="${Y(base)}" y2="${Y(base)}" stroke="${css('--muted')}" stroke-dasharray="3 4" stroke-opacity=".6"/>
+    <text x="${W - m.r}" y="${Y(base) - 5}" text-anchor="end">เงินต้น ${fmt(base, 0)}</text>
+    <path d="${area}" fill="url(#g)"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(+last.t)}" cy="${Y(last.v)}" r="3.5" fill="${color}"/>
+    ${ticks.map((t, i) => `<text x="${X(t)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : i === nT - 1 ? 'end' : 'middle'}">${tickFmt(t)}</text>`).join('')}
+    <line id="cross" y1="${m.t}" y2="${H - m.b}" stroke="${css('--muted')}" opacity="0"/>
+    <circle id="cdot" r="4" fill="${color}" opacity="0"/>
+  </svg><div class="tip" id="tip" hidden></div>`;
+  const svg = box.querySelector('svg'), tip = $('tip'), cross = $('cross'), cdot = $('cdot');
+  const move = (ev) => {
+    const rect = svg.getBoundingClientRect(), x = (ev.clientX - rect.left) * W / rect.width;
+    const t = t0 + (x - m.l) / (W - m.l - m.r) * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
+    const px = X(+best.t);
+    cross.setAttribute('x1', px); cross.setAttribute('x2', px); cross.setAttribute('opacity', '.5');
+    cdot.setAttribute('cx', px); cdot.setAttribute('cy', Y(best.v)); cdot.setAttribute('opacity', '1');
+    tip.hidden = false;
+    tip.innerHTML = '';
+    const b = document.createElement('b'); b.className = 'num'; b.textContent = fmt(best.v) + ' USDT';
+    tip.append(b, thTime(best.t.toISOString()));
+    const sx = px * rect.width / W, tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(0, sx - tw / 2), rect.width - tw) + 'px';
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('opacity', '0'); cdot.setAttribute('opacity', '0'); };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', hide);
+}
+
+function seg(id, attr, set) {
+  $(id).addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    set(b.dataset[attr]); if (DATA) drawChart();
+  });
+}
+seg('range', 'r', (v) => { range = +v; });
+seg('series', 's', (v) => { series = v; });
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => DATA && drawChart(), 150); });
+load(); setInterval(load, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
